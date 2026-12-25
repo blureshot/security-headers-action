@@ -1,0 +1,59 @@
+name: Security headers grade
+description: Check HSTS, CSP, X-Frame-Options and other HTTP security headers of a URL, grade it A to F and fail CI when required headers are missing.
+author: blureshot
+branding:
+  icon: shield
+  color: blue
+inputs:
+  url:
+    description: URL to check, for example the preview URL of a deploy. https:// is added when no scheme is given.
+    required: true
+  required-headers:
+    description: Headers that must be present, separated by commas or new lines. Use an empty string to require none.
+    required: false
+    default: "strict-transport-security,x-content-type-options"
+  min-grade:
+    description: Fail when the grade is below this letter (A, B, C, D, E). Empty means no grade limit.
+    required: false
+    default: ""
+  timeout:
+    description: Request timeout in seconds.
+    required: false
+    default: "15"
+  follow-redirects:
+    description: Follow redirects and grade the final response. Set to false to grade the first response.
+    required: false
+    default: "true"
+  user-agent:
+    description: User-Agent header for the request.
+    required: false
+    default: ""
+outputs:
+  grade:
+    description: Letter grade A to F.
+    value: ${{ steps.check.outputs.grade }}
+  score:
+    description: Score from 0 to 100.
+    value: ${{ steps.check.outputs.score }}
+  missing:
+    description: Comma separated list of missing headers.
+    value: ${{ steps.check.outputs.missing }}
+  report:
+    description: Full JSON report.
+    value: ${{ steps.check.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        SHA_URL: ${{ inputs.url }}
+        SHA_REQUIRED: ${{ inputs.required-headers }}
+        SHA_MIN_GRADE: ${{ inputs.min-grade }}
+        SHA_TIMEOUT: ${{ inputs.timeout }}
+        SHA_FOLLOW: ${{ inputs.follow-redirects }}
+        SHA_USER_AGENT: ${{ inputs.user-agent }}
+      run: |
+        args=()
+        [ "$SHA_FOLLOW" = "false" ] && args+=(--no-follow)
+        python3 "$GITHUB_ACTION_PATH/security_headers.py" "${args[@]}"

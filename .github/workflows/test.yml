@@ -1,0 +1,31 @@
+name: test
+on:
+  push:
+  pull_request:
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.9", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests -v
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Serve a local page
+        run: |
+          mkdir -p site && echo ok > site/index.html
+          (cd site && python3 -m http.server 8080 >/dev/null 2>&1 &)
+          sleep 2
+      - uses: ./
+        id: headers
+        with:
+          url: http://127.0.0.1:8080/
+          required-headers: ""
+      - run: test -n "${{ steps.headers.outputs.grade }}" && echo "grade ${{ steps.headers.outputs.grade }}"

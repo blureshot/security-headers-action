@@ -1,0 +1,23 @@
+# .github/workflows/security-headers.yml
+name: security-headers
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 5 * * 1"   # every Monday 05:23 UTC
+  workflow_dispatch:
+jobs:
+  headers:
+    runs-on: ubuntu-latest
+    steps:
+      - id: headers
+        uses: blureshot/security-headers-action@v1
+        with:
+          url: https://example.com
+          required-headers: |
+            strict-transport-security
+            x-content-type-options
+            content-security-policy
+          min-grade: B
+      - run: echo "Grade ${{ steps.headers.outputs.grade }} (${{ steps.headers.outputs.score }}/100)"
+        if: always()
