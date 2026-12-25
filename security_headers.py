@@ -276,7 +276,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if summary:
         with open(summary, "a", encoding="utf-8") as fh:
             fh.write(markdown(report))
-    if os.environ.get("GITHUB_ACTIONS"):
+    if os.environ.get("GITHUB_ACTIONS") and not a.json:  # keep --json output parseable
         for r in report["headers"]:
             if r["status"] == "missing":
                 print("::warning title=%s missing::%s" % (r["label"], r["note"]))

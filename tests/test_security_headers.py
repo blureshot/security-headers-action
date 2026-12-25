@@ -141,6 +141,8 @@ class LiveServerTests(unittest.TestCase):
     def run_main(self, *args, env=None):
         out = io.StringIO()
         old = dict(os.environ)
+        for k in ("GITHUB_ACTIONS", "GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY", "SHA_URL", "SHA_REQUIRED", "SHA_MIN_GRADE"):
+            os.environ.pop(k, None)  # the test run itself may be inside GitHub Actions
         os.environ.update(env or {})
         try:
             with redirect_stdout(out):
@@ -177,6 +179,10 @@ class LiveServerTests(unittest.TestCase):
             self.assertIn("missing=content-security-policy,", text)
             with open(gsum) as fh:
                 self.assertIn("### Security headers: grade F", fh.read())
+
+    def test_json_stays_clean_inside_actions(self):
+        code, out = self.run_main(self.base + "/plain", "--json", env={"GITHUB_ACTIONS": "true"})
+        self.assertEqual(json.loads(out)["grade"], "F")
 
     def test_unreachable_host(self):
         code, out = self.run_main("http://127.0.0.1:1/", "--timeout", "2")
